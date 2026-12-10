@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="64 只诡异抽象奶蛙圣诞树 · 移动盯视、点蛙狂笑、阴间八音盒，微信直接点开玩！" />
+  <meta property="og:title" content="奶蛙圣诞树 · 64 双眼正在盯你" />
+  <meta property="og:description" content="点击任意一只奶蛙触发魔性狂笑，内含阴间圣诞八音盒与邪教仪式模式。" />
+  <title>奶蛙圣诞树 · 64 双眼正在盯你</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #030608;
+      color: #E6ECE8;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      touch-action: none;
+    }
+    #stageWrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      cursor: grab;
+    }
+    #stageWrap:active { cursor: grabbing; }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    /* Top HUD */
+    .hud-top {
+      pointer-events: none;
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 10;
+      font-size: 12px;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(6, 10, 10, 0.60);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(185, 238, 82, 0.28);
+      color: #DCF7A4;
+    }
+    .dot-glow {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #B9EE52;
+      box-shadow: 0 0 9px #B9EE52;
+      display: inline-block;
+    }
+    .counter-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(6, 10, 10, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: rgba(254, 243, 199, 0.88);
+      font-variant-numeric: tabular-nums;
+    }
+    /* First-tap audio unlock prompt */
+    #wakeBanner {
+      position: fixed;
+      top: calc(54px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(185, 238, 82, 0.16);
+      border: 1px solid rgba(185, 238, 82, 0.45);
+      color: #E7FBB8;
+      font-size: 12px;
+      white-space: nowrap;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      cursor: pointer;
+      transition: opacity 280ms ease, transform 280ms ease;
+    }
+    #wakeBanner.gone {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(-8px);
+    }
+    /* Whisper bar */
+    #whisperBar {
+      pointer-events: none;
+      position: fixed;
+      bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(6, 10, 10, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(220, 247, 164, 0.88);
+      white-space: nowrap;
+      max-width: calc(100vw - 28px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    /* Floating Bottom Dock */
+    .dock {
+      position: fixed;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      width: min(560px, calc(100vw - 20px));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      border-radius: 16px;
+      background: rgba(8, 12, 13, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+    }
+    .dock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .seg-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #A6B0AA;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
+    }
+    .btn:active { transform: scale(0.94); }
+    .btn.active {
+      background: #B9EE52;
+      color: #0E1407;
+    }
+    .action-btn {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #E6ECE8;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
+    }
+    .action-btn:active { transform: scale(0.94); }
+    .action-btn.active {
+      background: #B9EE52;
+      color: #0E1407;
+      border-color: #B9EE52;
+    }
+    .dots-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .dot-btn {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      padding: 0;
+      cursor: pointer;
+      opacity: 0.72;
+      transition: transform 120ms ease, opacity 120ms ease, border-color 120ms ease;
+    }
+    .dot-btn.active {
+      opacity: 1;
+      border-color: #B9EE52;
+      transform: scale(1.14);
+    }
+    /* Cursed Holiday Card Modal */
+    #cardOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    #cardOverlay.open { display: flex; }
+    .card-box {
+      position: relative;
+      width: min(320px, 100%);
+      border-radius: 18px;
+      background: #141913;
+      border: 1px solid rgba(185, 238, 82, 0.45);
+      padding: 18px;
+      color: #E7F5C8;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
+    }
+    .card-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: #C7D8A4;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .card-title { font-size: 14px; font-weight: 600; margin: 0 0 10px; color: #C8F56B; }
+    .card-text { font-size: 13px; line-height: 1.65; margin: 0 0 12px; color: #E4ECD4; }
+    .card-input-row { display: flex; gap: 6px; }
+    .card-input {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(185, 238, 82, 0.35);
+      background: rgba(0, 0, 0, 0.45);
+      color: #F2FCE0;
+      font-size: 12px;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="stageWrap">
+    <canvas id="scene"></canvas>
+  </div>
+
+  <div class="hud-top">
+    <div class="hud-pill">
+      <span class="dot-glow"></span>
+      <span>奶蛙圣诞树 · 64 双眼盯视</span>
+    </div>
+    <div class="counter-pill">污染 <span id="pokeCount">0</span> 次</div>
+  </div>
+
+  <button id="wakeBanner" type="button">🔊 轻点屏幕唤醒阴间八音盒与魔性笑声</button>
+  <div id="whisperBar">它们一直在看你...</div>
+
+  <div class="dock">
+    <div class="dock-row">
+      <div class="seg-group">
+        <button type="button" data-mood="stare" class="btn mood-btn active">阴间盯视</button>
+        <button type="button" data-mood="laugh" class="btn mood-btn">邪恶狂笑</button>
+        <button type="button" data-mood="ritual" class="btn mood-btn">邪教仪式</button>
+      </div>
+      <div class="seg-group">
+        <button type="button" data-shape="tree" class="btn shape-btn active">圣诞树</button>
+        <button type="button" data-shape="grid" class="btn shape-btn">阵列</button>
+        <button type="button" data-shape="altar" class="btn shape-btn">祭坛环</button>
+      </div>
+    </div>
+    <div class="dock-row">
+      <div class="dots-box" title="诡异氛围滤镜">
+        <button type="button" data-theme="uncanny" aria-label="原版阴间黄" class="dot-btn theme-btn active" style="background: radial-gradient(circle at 35% 30%, #F4DB74, #C89726 70%, #52390D);"></button>
+        <button type="button" data-theme="toxic" aria-label="核废荧光绿" class="dot-btn theme-btn" style="background: radial-gradient(circle at 35% 30%, #D9FF78, #70A832 70%, #1F3612);"></button>
+        <button type="button" data-theme="cult" aria-label="篝火邪教红" class="dot-btn theme-btn" style="background: radial-gradient(circle at 35% 30%, #FFB067, #B83A1C 70%, #3A0A0A);"></button>
+        <button type="button" data-theme="vhs" aria-label="老电视怪谈" class="dot-btn theme-btn" style="background: radial-gradient(circle at 35% 30%, #D8D4B8, #7A7D6E 70%, #202624);"></button>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button id="bgmToggle" type="button" class="action-btn">🎵 八音盒</button>
+        <button id="sfxToggle" type="button" class="action-btn">🔊</button>
+        <button id="cardBtn" type="button" class="action-btn">💌 贺卡</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="cardOverlay">
+    <div class="card-box">
+      <button id="closeCard" type="button" class="card-close">✕</button>
+      <div class="card-title">🎄 来自 64 只奶蛙的圣诞凝视</div>
+      <p id="cardText" class="card-text">圣诞快乐，今晚 64 双淡绿眼睛都会在梦里默默祝福你，桀桀桀桀桀……</p>
+      <div class="card-input-row">
+        <input id="wishInput" type="text" maxlength="44" class="card-input" placeholder="写一句抽象祝福放飞..." />
+        <button id="sendWish" type="button" class="action-btn active">放飞</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+      const wrap = document.getElementById('stageWrap');
+      const pokeCountEl = document.getElementById('pokeCount');
+      const whisperBar = document.getElementById('whisperBar');
+      const wakeBanner = document.getElementById('wakeBanner');
+
+      function fillRoundRect(x, y, w, h, r) {
+        const rad = Math.min(r, Math.abs(w) * 0.5, Math.abs(h) * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      const THEMES = {
+        uncanny: {
+          skyTop: '#030608', skyMid: '#091213', skyBot: '#050708',
+          fogGlow: 'rgba(155, 200, 90, 0.14)',
+          underGlow: 'rgba(215, 165, 55, 0.24)',
+          bodyHi: '#F3D66F', bodyMid: '#D5A22E', bodyLow: '#66470F',
+          bellyHi: '#EDE0BA', bellyLow: '#9A8352',
+          armHi: '#DFB242', armLow: '#6B4B12',
+          handTip: '#534722', footTip: '#4D411E',
+          socket: 'rgba(42, 34, 10, 0.48)',
+          eyeSclera: '#C3EA68', eyeOuter: '#7EA638',
+          ribbon: 'rgba(216, 232, 175, 0.30)',
+          trunkHi: '#9C8A6A', trunkMid: '#63543E', trunkLow: '#2A2218',
+          starCore: '#F4FFD8', starHalo: 'rgba(182, 235, 118, 0.38)',
+          scanlines: false
+        },
+        toxic: {
+          skyTop: '#020905', skyMid: '#071B0E', skyBot: '#030A05',
+          fogGlow: 'rgba(142, 255, 76, 0.18)',
+          underGlow: 'rgba(120, 240, 70, 0.26)',
+          bodyHi: '#E6F57A', bodyMid: '#A6BE36', bodyLow: '#3D4F10',
+          bellyHi: '#E2EBC0', bellyLow: '#798A4F',
+          armHi: '#B8CC44', armLow: '#445714',
+          handTip: '#344214', footTip: '#2D3A12',
+          socket: 'rgba(20, 42, 8, 0.56)',
+          eyeSclera: '#D9FF52', eyeOuter: '#619E18',
+          ribbon: 'rgba(176, 255, 115, 0.34)',
+          trunkHi: '#7C9468', trunkMid: '#485A3B', trunkLow: '#1B2416',
+          starCore: '#E8FFAA', starHalo: 'rgba(145, 255, 70, 0.44)',
+          scanlines: false
+        },
+        cult: {
+          skyTop: '#0A0303', skyMid: '#1C0908', skyBot: '#120403',
+          fogGlow: 'rgba(255, 92, 38, 0.22)',
+          underGlow: 'rgba(255, 118, 36, 0.42)',
+          bodyHi: '#F5C469', bodyMid: '#C77826', bodyLow: '#4D1C0B',
+          bellyHi: '#EAD3AC', bellyLow: '#8C5B38',
+          armHi: '#D48A34', armLow: '#54200E',
+          handTip: '#402212', footTip: '#3B1D10',
+          socket: 'rgba(65, 14, 6, 0.58)',
+          eyeSclera: '#D5F062', eyeOuter: '#849E2A',
+          ribbon: 'rgba(255, 165, 88, 0.34)',
+          trunkHi: '#A86E4E', trunkMid: '#693B25', trunkLow: '#29120A',
+          starCore: '#FFE6B0', starHalo: 'rgba(255, 120, 45, 0.46)',
+          scanlines: false
+        },
+        vhs: {
+          skyTop: '#060808', skyMid: '#101514', skyBot: '#070909',
+          fogGlow: 'rgba(170, 190, 175, 0.14)',
+          underGlow: 'rgba(165, 185, 160, 0.20)',
+          bodyHi: '#DBD4A8', bodyMid: '#A89B6C', bodyLow: '#4A442E',
+          bellyHi: '#DED9C2', bellyLow: '#7D7964',
+          armHi: '#B8AB7A', armLow: '#4E4831',
+          handTip: '#3D3B2B', footTip: '#383628',
+          socket: 'rgba(18, 22, 18, 0.64)',
+          eyeSclera: '#B8D47C', eyeOuter: '#5E783B',
+          ribbon: 'rgba(210, 220, 200, 0.26)',
+          trunkHi: '#85857A', trunkMid: '#52544C', trunkLow: '#242622',
+          starCore: '#EFF2E4', starHalo: 'rgba(185, 205, 180, 0.30)',
+          scanlines: true
+        }
+      };
+
+      const CREEPY_QUOTES = [
+        '桀桀桀桀桀...', '它刚刚是不是眨眼了', '别关掉我', '盯————',
+        '64只都在看你', '今晚来你梦里笑', '哈哈哈哈哈哈！', '摸一下肚皮试试',
+        '一起抽象吧', '你背后有人吗', '好笑吗 我笑死了', '圣诞快乐...嘻嘻'
+      ];
+
+      const WHISPERS = [
+        '它们一直在看你...', '别动，下面那只刚咧嘴了',
+        '64 双淡绿眼睛已锁定你的手指', '双指缩放，单指拖动旋转'
+      ];
+
+      let currentThemeKey = 'uncanny';
+      let currentShape = 'tree';
+      let globalMood = 'stare';
+      let sfxOn = true;
+      let bgmOn = false;
+      let audioUnlocked = false;
+      let pokeTotal = 0;
+
+      // ---- Web Audio Engine (WeChat iOS/Android compatible) ----
+      let audioCtx = null;
+      let bgmTimer = null;
+      let bgmStep = 0;
+
+      function ensureAudio() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        audioUnlocked = true;
+        wakeBanner.classList.add('gone');
+        return audioCtx;
+      }
+
+      document.addEventListener('WeixinJSBridgeReady', () => { ensureAudio(); }, false);
+
+      wakeBanner.addEventListener('click', () => {
+        ensureAudio();
+        setBgm(true);
+        playUncannyLaugh(1, false);
+      });
+
+      function playUncannyLaugh(seed = 0, chorus = false) {
+        if (!sfxOn) return;
+        try {
+          const ctxA = ensureAudio();
+          if (!ctxA) return;
+          const now = ctxA.currentTime;
+          const syllables = chorus ? 6 : 4;
+          const basePitch = 165 + (Math.abs(seed) % 7) * 18;
+
+          const shaper = ctxA.createWaveShaper();
+          const curve = new Float32Array(256);
+          for (let i = 0; i < 256; i++) {
+            const x = (i * 2) / 256 - 1;
+            curve[i] = Math.tanh(x * 2.5);
+          }
+          shaper.curve = curve;
+
+          const master = ctxA.createGain();
+          master.gain.value = chorus ? 0.24 : 0.20;
+          shaper.connect(master);
+          master.connect(ctxA.destination);
+
+          const f1 = ctxA.createBiquadFilter();
+          f1.type = 'bandpass'; f1.frequency.value = 760; f1.Q.value = 4.2;
+          const f2 = ctxA.createBiquadFilter();
+          f2.type = 'bandpass'; f2.frequency.value = 1340; f2.Q.value = 5.5;
+          f1.connect(shaper);
+          f2.connect(shaper);
+
+          const voices = chorus ? [1.0, 1.19, 0.84] : [1.0, 1.016];
+          voices.forEach((ratio, vIdx) => {
+            for (let k = 0; k < syllables; k++) {
+              const t0 = now + k * 0.115 + vIdx * 0.028;
+              const dur = 0.095;
+              const osc = ctxA.createOscillator();
+              const env = ctxA.createGain();
+              osc.type = 'sawtooth';
+              const pStart = basePitch * ratio * (1.28 - k * 0.06);
+              const pEnd = pStart * 0.65;
+              osc.frequency.setValueAtTime(pStart, t0);
+              osc.frequency.exponentialRampToValueAtTime(Math.max(70, pEnd), t0 + dur);
+
+              env.gain.setValueAtTime(0.0001, t0);
+              env.gain.linearRampToValueAtTime(0.55 / voices.length, t0 + 0.014);
+              env.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+              osc.connect(env);
+              env.connect(f1);
+              env.connect(f2);
+              osc.start(t0);
+              osc.stop(t0 + dur + 0.01);
+            }
+          });
+        } catch (_) {}
+      }
+
+      const JINGLE_MELODY = [
+        659.25, 659.25, 659.25, 0,
+        659.25, 659.25, 659.25, 0,
+        659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0,
+        698.46, 698.46, 698.46, 698.46,
+        698.46, 659.25, 659.25, 659.25,
+        659.25, 587.33, 587.33, 659.25, 587.33, 0, 783.99, 0
+      ];
+
+      function playMusicBoxNote(freq, eeriness = 1) {
+        try {
+          const ctxA = ensureAudio();
+          if (!ctxA) return;
+          const now = ctxA.currentTime;
+          const drift = (Math.sin(bgmStep * 1.7) * 0.013) * eeriness;
+          const fMain = freq * (1 + drift);
+
+          [1, 2.004].forEach((mult, idx) => {
+            const osc = ctxA.createOscillator();
+            const g = ctxA.createGain();
+            osc.type = idx === 0 ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(fMain * mult, now);
+            osc.frequency.exponentialRampToValueAtTime(fMain * mult * 0.991, now + 0.65);
+
+            const amp = idx === 0 ? 0.068 : 0.018;
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(amp, now + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0005, now + 0.72);
+            osc.connect(g);
+            g.connect(ctxA.destination);
+            osc.start(now);
+            osc.stop(now + 0.75);
+          });
+        } catch (_) {}
+      }
+
+      function setBgm(enable) {
+        bgmOn = enable;
+        if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+        document.getElementById('bgmToggle').classList.toggle('active', bgmOn);
+        if (bgmOn) {
+          ensureAudio();
+          bgmTimer = setInterval(() => {
+            const note = JINGLE_MELODY[bgmStep % JINGLE_MELODY.length];
+            if (note > 0) playMusicBoxNote(note, globalMood === 'ritual' ? 1.8 : 1.0);
+            bgmStep++;
+          }, 340);
+        }
+      }
+
+      // ---- Build 64 Uncanny 奶蛙 Entities ----
+      const FROG_COUNT = 64;
+      const frogs = [];
+
+      const GRID_TIERS = [13, 12, 11, 9, 8, 6, 3, 2];
+      const gridCoords = [];
+      GRID_TIERS.forEach((cnt, rowIdx) => {
+        const h = rowIdx / (GRID_TIERS.length - 1);
+        const gy = 132 - h * 246;
+        const gr = 122 * (1 - h * 0.80) + 16;
+        for (let k = 0; k < cnt; k++) {
+          const ang = (k / cnt) * Math.PI * 2 + rowIdx * 0.25;
+          gridCoords.push({ x: Math.cos(ang) * gr, y: gy, z: Math.sin(ang) * gr, yaw: Math.atan2(Math.cos(ang), Math.sin(ang)) });
+        }
+      });
+
+      let spiralAng = 0.2;
+      for (let i = 0; i < FROG_COUNT; i++) {
+        const frac = i / (FROG_COUNT - 1);
+        const h = 1 - Math.pow(1 - frac, 0.72);
+        const ty = 134 - h * 250;
+        const tr = 122 * (1 - h * 0.80) + 15;
+        spiralAng += 47 / Math.max(tr, 24);
+        const tx = Math.cos(spiralAng) * tr;
+        const tz = Math.sin(spiralAng) * tr;
+        const treeYaw = Math.atan2(tx, tz);
+
+        const ring = i < 36 ? 0 : 1;
+        const idxInR = ring === 0 ? i : i - 36;
+        const countR = ring === 0 ? 36 : 28;
+        const aAng = (idxInR / countR) * Math.PI * 2 + ring * 0.14;
+        const aRad = ring === 0 ? 132 : 84;
+        const ay = ring === 0 ? 64 + Math.sin(aAng * 3) * 14 : -24 + Math.cos(aAng * 3) * 14;
+        const ax = Math.cos(aAng) * aRad;
+        const az = Math.sin(aAng) * aRad;
+
+        frogs.push({
+          id: i,
+          x: tx, y: ty, z: tz,
+          yaw: treeYaw,
+          targets: {
+            tree:  { x: tx, y: ty, z: tz, yaw: treeYaw },
+            grid:  gridCoords[i],
+            altar: { x: ax, y: ay, z: az, yaw: Math.atan2(ax, az) }
+          },
+          baseSize: 22.0 - h * 4.4 + (i % 3) * 0.45,
+          phase: i * 0.59,
+          boing: 0,
+          laughTimer: 0,
+          glitchTimer: 0,
+          sx: 0, sy: 0, sr: 18, sDepth: 0
+        });
+      }
+
+      const RIBBON_STEPS = 200;
+      const ribbonPts = [];
+      for (let i = 0; i < RIBBON_STEPS; i++) {
+        const u = i / (RIBBON_STEPS - 1);
+        const y = 144 - u * 274;
+        const r = 132 * (1 - u * 0.94) + 5;
+        const ang = u * Math.PI * 2 * 6.5;
+        ribbonPts.push({ x: Math.cos(ang) * r, y, z: Math.sin(ang) * r, u });
+      }
+
+      const bgStars = Array.from({ length: 95 }, () => ({
+        rx: Math.random(), ry: Math.random() * 0.88,
+        r: 0.5 + Math.random() * 1.4,
+        twinkle: Math.random() * Math.PI * 2,
+        speed: 0.7 + Math.random() * 2.2
+      }));
+
+      const spores = Array.from({ length: 76 }, () => ({
+        x: (Math.random() - 0.5) * 440,
+        y: (Math.random() - 0.5) * 420,
+        z: (Math.random() - 0.5) * 320,
+        vy: -10 - Math.random() * 16,
+        r: 0.9 + Math.random() * 1.9,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      const sparkles = [];
+      const bubbles = [];
+
+      function spawnBurst(sx, sy, text, color = '#C3EA68') {
+        for (let k = 0; k < 12; k++) {
+          const a = (Math.PI * 2 * k) / 12 + Math.random() * 0.3;
+          const sp = 42 + Math.random() * 75;
+          sparkles.push({
+            x: sx, y: sy,
+            vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20,
+            life: 1, size: 1.8 + Math.random() * 2.2,
+            color: k % 2 === 0 ? color : '#FFF4C2'
+          });
+        }
+        if (text) bubbles.push({ x: sx, y: sy - 24, text, life: 1.75 });
+      }
+
+      // ---- Pointer + Multi-Touch Pinch Zoom ----
+      let camRotY = 0, targetRotY = 0;
+      let camRotX = 0.08, targetRotX = 0.08;
+      let zoom = 1.0, targetZoom = 1.0;
+      let isDragging = false, dragMoved = false;
+      let lastX = 0, lastY = 0, idleTimer = 0;
+      let pointerX = 200, pointerY = 300, pointerActive = false;
+      const activePointers = new Map();
+      let lastPinchDist = null;
+
+      let W = window.innerWidth, H = window.innerHeight, DPR = 1;
+      function resize() {
+        W = Math.max(240, window.innerWidth);
+        H = Math.max(320, window.innerHeight);
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!audioUnlocked) ensureAudio();
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activePointers.size === 1) {
+          isDragging = true; dragMoved = false;
+          lastX = e.clientX; lastY = e.clientY;
+        } else {
+          isDragging = false;
+          const pts = Array.from(activePointers.values());
+          lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+        pointerX = e.clientX; pointerY = e.clientY; pointerActive = true;
+        idleTimer = 0;
+        if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        pointerX = e.clientX; pointerY = e.clientY; pointerActive = true;
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+        if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (lastPinchDist) {
+            targetZoom = Math.max(0.65, Math.min(1.9, targetZoom * (dist / lastPinchDist)));
+          }
+          lastPinchDist = dist;
+          dragMoved = true;
+          idleTimer = 0;
+          return;
+        }
+        if (!isDragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        if (Math.hypot(dx, dy) > 4) dragMoved = true;
+        targetRotY += dx * 0.009;
+        targetRotX = Math.max(-0.46, Math.min(0.54, targetRotX + dy * 0.006));
+        lastX = e.clientX; lastY = e.clientY;
+        idleTimer = 0;
+      });
+
+      function endPointer(e) {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) lastPinchDist = null;
+        if (isDragging && activePointers.size === 0) {
+          isDragging = false;
+          if (!dragMoved) handleTap(e.clientX, e.clientY);
+        }
+      }
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        targetZoom = Math.max(0.65, Math.min(1.9, targetZoom - e.deltaY * 0.0008));
+        idleTimer = 0;
+      }, { passive: false });
+
+      function handleTap(px, py) {
+        let hit = null, bestDepth = -Infinity;
+        for (const f of frogs) {
+          const d = Math.hypot(px - f.sx, py - f.sy);
+          if (d <= f.sr * 1.3 && f.sDepth > bestDepth) {
+            bestDepth = f.sDepth; hit = f;
+          }
+        }
+        if (hit) {
+          hit.boing = 1.0;
+          hit.laughTimer = 2.8;
+          pokeTotal += 1;
+          pokeCountEl.textContent = pokeTotal;
+          const quote = CREEPY_QUOTES[(hit.id + pokeTotal) % CREEPY_QUOTES.length];
+          spawnBurst(hit.sx, hit.sy, quote, THEMES[currentThemeKey].eyeSclera);
+          whisperBar.textContent = `#${hit.id + 1} 号奶蛙记住了你...`;
+          playUncannyLaugh(hit.id, false);
+        } else {
+          for (let k = 0; k < 3; k++) {
+            const rf = frogs[Math.floor(Math.random() * frogs.length)];
+            rf.glitchTimer = 1.4;
+          }
+          spawnBurst(px, py, null, '#C3EA68');
+        }
+      }
+
+      // ---- Full-Screen Adaptive 3D Projection ----
+      function project(x, y, z) {
+        const cosY = Math.cos(camRotY), sinY = Math.sin(camRotY);
+        const x1 = x * cosY - z * sinY;
+        const z1 = x * sinY + z * cosY;
+        const cosX = Math.cos(camRotX), sinX = Math.sin(camRotX);
+        const y2 = y * cosX - z1 * sinX;
+        const z2 = y * sinX + z1 * cosX;
+
+        const usableH = Math.max(300, H - 150);
+        const fit = Math.min(W / 320, usableH / 380);
+        const camDist = 610 / zoom;
+        const fov = 560 * Math.max(0.75, Math.min(1.65, fit));
+        const denom = Math.max(120, camDist - z2);
+        const scale = fov / denom;
+        return {
+          sx: W * 0.5 + x1 * scale,
+          sy: (H - 76) * 0.51 + y2 * scale,
+          scale, depth: z2
+        };
+      }
+
+      // ---- Draw Uncanny Real 奶蛙 ----
+      function drawUncannyNaiwa(f, p, th, t) {
+        const s = f.baseSize * p.scale;
+        if (s < 3) return;
+
+        const relYaw = f.yaw - camRotY;
+        const facingCos = Math.cos(relYaw);
+        const facingSin = Math.sin(relYaw) * 0.82;
+
+        const isLaughing = (f.laughTimer > 0) || (globalMood === 'laugh');
+        const isGlitchGrin = !isLaughing && f.glitchTimer > 0;
+        const isRitual = !isLaughing && (globalMood === 'ritual');
+
+        let sqX = 1, sqY = 1, jumpY = 0, shakeRot = 0, jitterX = 0;
+        if (f.boing > 0) {
+          const w = Math.sin(f.boing * Math.PI * 4);
+          sqX = 1 + w * 0.22 * f.boing;
+          sqY = 1 - w * 0.19 * f.boing;
+          jumpY = -Math.sin(f.boing * Math.PI) * 14 * p.scale;
+        }
+        if (isLaughing) {
+          const lv = Math.sin(t * 28 + f.phase);
+          sqX *= 1 + lv * 0.07;
+          sqY *= 1 - lv * 0.07;
+          shakeRot = Math.sin(t * 19 + f.phase) * 0.11;
+          jitterX = (Math.random() - 0.5) * 1.4;
+        } else if (isGlitchGrin) {
+          shakeRot = (Math.random() - 0.5) * 0.08;
+        } else if (isRitual) {
+          shakeRot = Math.sin(t * 2.6 + f.phase * 0.4) * 0.09;
+        }
+
+        const bob = Math.sin(t * 1.6 + f.phase) * 1.6 * p.scale;
+        const cx = p.sx + jitterX;
+        const cy = p.sy + bob + jumpY;
+
+        f.sx = cx; f.sy = cy; f.sr = s * 0.96; f.sDepth = p.depth;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(shakeRot);
+        ctx.scale(sqX, sqY);
+
+        ctx.fillStyle = th.footTip;
+        [-1, 1].forEach((side) => {
+          ctx.beginPath();
+          ctx.ellipse(side * s * 0.36, s * 0.94, s * 0.22, s * 0.10, side * 0.12, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        const traceBody = () => {
+          ctx.beginPath();
+          ctx.moveTo(0, -s * 1.00);
+          ctx.bezierCurveTo(s * 0.22, -s * 1.00, s * 0.31, -s * 0.78, s * 0.33, -s * 0.52);
+          ctx.bezierCurveTo(s * 0.40, -s * 0.22, s * 0.80, -s * 0.02, s * 0.83, s * 0.38);
+          ctx.bezierCurveTo(s * 0.84, s * 0.76, s * 0.54, s * 0.93, 0, s * 0.93);
+          ctx.bezierCurveTo(-s * 0.54, s * 0.93, -s * 0.84, s * 0.76, -s * 0.83, s * 0.38);
+          ctx.bezierCurveTo(-s * 0.80, -s * 0.02, -s * 0.40, -s * 0.22, -s * 0.33, -s * 0.52);
+          ctx.bezierCurveTo(-s * 0.31, -s * 0.78, -s * 0.22, -s * 1.00, 0, -s * 1.00);
+          ctx.closePath();
+        };
+
+        const lightY = (currentThemeKey === 'cult' || isRitual) ? s * 0.55 : -s * 0.32;
+        const bodyGrad = ctx.createRadialGradient(-s * 0.18, lightY, s * 0.08, 0, s * 0.16, s * 1.24);
+        bodyGrad.addColorStop(0, th.bodyHi);
+        bodyGrad.addColorStop(0.50, th.bodyMid);
+        bodyGrad.addColorStop(1, th.bodyLow);
+        ctx.fillStyle = bodyGrad;
+        traceBody();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.46)';
+        ctx.lineWidth = Math.max(0.8, s * 0.045);
+        ctx.stroke();
+
+        if (facingCos > -0.22) {
+          const vis = Math.min(1, (facingCos + 0.22) / 0.42);
+          const fx = Math.max(0.24, Math.abs(facingCos));
+          const oxHead = facingSin * s * 0.20;
+          const oxBody = facingSin * s * 0.38;
+
+          ctx.save();
+          ctx.globalAlpha = vis;
+
+          ctx.save();
+          traceBody();
+          ctx.clip();
+          const bellyGrad = ctx.createRadialGradient(
+            oxBody - s * 0.10 * fx, s * 0.26, s * 0.06,
+            oxBody, s * 0.52, s * 0.68
+          );
+          bellyGrad.addColorStop(0, th.bellyHi);
+          bellyGrad.addColorStop(0.62, th.bellyLow);
+          bellyGrad.addColorStop(1, 'rgba(38, 28, 12, 0.74)');
+          ctx.fillStyle = bellyGrad;
+          ctx.beginPath();
+          ctx.ellipse(oxBody * 0.90, s * 0.48, s * 0.68 * fx, s * 0.46, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.lineCap = 'round';
+          if (isRitual) {
+            const sway = Math.sin(t * 3.0 + f.phase) * 0.16;
+            [-1, 1].forEach((side) => {
+              const hx = oxBody + side * (s * 0.74 + sway * s * 0.4) * fx;
+              const hy = -s * 0.58 + Math.sin(t * 3.0 + f.phase + side) * s * 0.08;
+              ctx.strokeStyle = th.armLow;
+              ctx.lineWidth = Math.max(2.2, s * 0.21);
+              ctx.beginPath();
+              ctx.moveTo(oxBody + side * s * 0.58 * fx, -s * 0.04);
+              ctx.quadraticCurveTo(oxBody + side * s * 0.86 * fx, -s * 0.26, hx, hy);
+              ctx.stroke();
+              ctx.strokeStyle = th.armHi;
+              ctx.lineWidth = Math.max(1.4, s * 0.15);
+              ctx.stroke();
+
+              ctx.fillStyle = th.handTip;
+              ctx.beginPath();
+              ctx.arc(hx, hy, s * 0.095, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          } else if (isLaughing) {
+            ctx.strokeStyle = th.armLow;
+            ctx.lineWidth = Math.max(2.2, s * 0.22);
+            ctx.beginPath();
+            ctx.moveTo(oxBody - s * 0.64 * fx, -s * 0.04);
+            ctx.quadraticCurveTo(oxBody - s * 0.72 * fx, s * 0.36, oxBody - s * 0.20 * fx, s * 0.48);
+            ctx.moveTo(oxBody + s * 0.64 * fx, -s * 0.04);
+            ctx.quadraticCurveTo(oxBody + s * 0.72 * fx, s * 0.36, oxBody + s * 0.20 * fx, s * 0.48);
+            ctx.stroke();
+            ctx.strokeStyle = th.armHi;
+            ctx.lineWidth = Math.max(1.4, s * 0.15);
+            ctx.stroke();
+
+            ctx.fillStyle = th.handTip;
+            [-1, 1].forEach((side) => {
+              ctx.beginPath();
+              ctx.ellipse(oxBody + side * s * 0.18 * fx, s * 0.48, s * 0.11 * fx, s * 0.085, side * -0.2, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          } else {
+            ctx.strokeStyle = 'rgba(20, 12, 4, 0.40)';
+            ctx.lineWidth = Math.max(2.6, s * 0.24);
+            ctx.beginPath();
+            ctx.moveTo(oxBody - s * 0.56 * fx, s * 0.24);
+            ctx.quadraticCurveTo(oxBody, s * 0.36, oxBody + s * 0.56 * fx, s * 0.24);
+            ctx.stroke();
+
+            [-1, 1].forEach((side) => {
+              ctx.strokeStyle = th.armLow;
+              ctx.lineWidth = Math.max(2.3, s * 0.22);
+              ctx.beginPath();
+              ctx.moveTo(oxBody + side * s * 0.64 * fx, -s * 0.04);
+              ctx.quadraticCurveTo(oxBody + side * s * 0.68 * fx, s * 0.22, oxBody + side * s * 0.22 * fx, s * 0.24);
+              ctx.stroke();
+              ctx.strokeStyle = th.armHi;
+              ctx.lineWidth = Math.max(1.5, s * 0.15);
+              ctx.stroke();
+
+              const fxHand = oxBody + side * s * 0.17 * fx;
+              ctx.fillStyle = th.handTip;
+              ctx.beginPath();
+              ctx.ellipse(fxHand, s * 0.24, s * 0.11 * fx, s * 0.085, 0, 0, Math.PI * 2);
+              ctx.fill();
+              if (s > 12) {
+                ctx.strokeStyle = '#2B2410';
+                ctx.lineWidth = Math.max(0.7, s * 0.035);
+                for (let fg = -1; fg <= 1; fg++) {
+                  ctx.beginPath();
+                  ctx.moveTo(fxHand, s * 0.24 + fg * s * 0.045);
+                  ctx.lineTo(fxHand - side * s * 0.09 * fx, s * 0.24 + fg * s * 0.055);
+                  ctx.stroke();
+                }
+              }
+            });
+          }
+
+          const eyeY = isLaughing ? -s * 0.78 : -s * 0.73;
+          const eyeSep = s * 0.215 * fx;
+          const eyeR = s * 0.108;
+          let lookDx = 0, lookDy = 0;
+          if (pointerActive) {
+            const dx = pointerX - cx;
+            const dy = pointerY - (cy + eyeY);
+            const dist = Math.hypot(dx, dy) || 1;
+            const pull = Math.min(1, dist / 140);
+            lookDx = (dx / dist) * eyeR * 0.26 * pull;
+            lookDy = (dy / dist) * eyeR * 0.26 * pull;
+          } else {
+            lookDy = eyeR * 0.06;
+          }
+
+          [-1, 1].forEach((side) => {
+            const ex = oxHead + side * eyeSep;
+
+            ctx.fillStyle = th.socket;
+            ctx.beginPath();
+            ctx.ellipse(ex, eyeY + s * 0.018, eyeR * 1.28 * Math.max(0.65, fx), eyeR * 1.24, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (isLaughing) {
+              ctx.strokeStyle = '#18140C';
+              ctx.lineWidth = Math.max(1.2, s * 0.075);
+              ctx.beginPath();
+              ctx.arc(ex, eyeY + s * 0.03, eyeR * 0.85, Math.PI * 1.1, Math.PI * 1.9);
+              ctx.stroke();
+            } else {
+              ctx.fillStyle = th.eyeOuter;
+              ctx.beginPath();
+              ctx.ellipse(ex, eyeY, eyeR * 1.06 * Math.max(0.65, fx), eyeR * 1.06, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.fillStyle = th.eyeSclera;
+              ctx.beginPath();
+              ctx.ellipse(ex, eyeY, eyeR * 0.94 * Math.max(0.65, fx), eyeR * 0.94, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              const pxEye = ex + lookDx * Math.max(0.5, fx);
+              const pyEye = eyeY + lookDy;
+              const pupilR = isGlitchGrin ? eyeR * 0.78 : eyeR * 0.68;
+              ctx.fillStyle = '#07090B';
+              ctx.beginPath();
+              ctx.ellipse(pxEye, pyEye, pupilR * Math.max(0.65, fx), pupilR, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              if (s > 8) {
+                ctx.fillStyle = 'rgba(245, 255, 230, 0.92)';
+                ctx.beginPath();
+                ctx.arc(pxEye - pupilR * 0.28 * fx, pyEye - pupilR * 0.28, Math.max(0.65, s * 0.025), 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          });
+
+          const mouthY = isLaughing ? -s * 0.53 : -s * 0.56;
+          if (isLaughing || isGlitchGrin) {
+            const mw = s * (isLaughing ? 0.24 : 0.20) * fx;
+            const mh = s * (isLaughing ? 0.19 : 0.13);
+            ctx.fillStyle = '#0D0507';
+            ctx.beginPath();
+            ctx.ellipse(oxHead, mouthY, mw, mh, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#7E1E28';
+            ctx.beginPath();
+            ctx.ellipse(oxHead, mouthY + mh * 0.36, mw * 0.56, mh * 0.34, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#F7F7F2';
+            fillRoundRect(oxHead - mw * 0.80, mouthY - mh * 0.86, mw * 1.60, mh * 0.34, Math.max(1, s * 0.025));
+            ctx.fill();
+            fillRoundRect(oxHead - mw * 0.68, mouthY + mh * 0.52, mw * 1.36, mh * 0.28, Math.max(1, s * 0.02));
+            ctx.fill();
+          } else {
+            ctx.strokeStyle = '#1F180B';
+            ctx.lineWidth = Math.max(1.0, s * 0.055);
+            ctx.beginPath();
+            ctx.moveTo(oxHead - s * 0.155 * fx, mouthY + s * 0.015);
+            ctx.quadraticCurveTo(oxHead, mouthY - s * 0.015, oxHead + s * 0.155 * fx, mouthY + s * 0.015);
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawEerieTopper(t, th) {
+        const starY = (currentShape === 'altar') ? -18 : -156;
+        const p = project(0, starY, 0);
+        const sc = p.scale;
+        const pulse = 1 + Math.sin(t * 2.8) * 0.07;
+        const R = 24 * sc * pulse;
+
+        ctx.save();
+        ctx.translate(p.sx, p.sy);
+
+        const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, R * 3.4);
+        aura.addColorStop(0, th.starCore);
+        aura.addColorStop(0.32, th.starHalo);
+        aura.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, R * 3.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = th.ribbon;
+        ctx.lineWidth = Math.max(1, 1.3 * sc);
+        ctx.beginPath();
+        ctx.arc(0, 0, R * 1.28, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(0, 0, R * 1.05, R * 0.30, t * 0.55, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = th.starCore;
+        ctx.beginPath();
+        ctx.moveTo(0, -R * 1.08);
+        ctx.lineTo(R * 0.25, -R * 0.24);
+        ctx.lineTo(R * 0.96, 0);
+        ctx.lineTo(R * 0.25, R * 0.24);
+        ctx.lineTo(0, R * 1.08);
+        ctx.lineTo(-R * 0.25, R * 0.24);
+        ctx.lineTo(-R * 0.96, 0);
+        ctx.lineTo(-R * 0.25, -R * 0.24);
+        ctx.closePath();
+        ctx.fill();
+
+        const er = R * 0.24;
+        ctx.fillStyle = th.eyeSclera;
+        ctx.beginPath();
+        ctx.arc(0, 0, er, 0, Math.PI * 2);
+        ctx.fill();
+        let lx = 0, ly = 0;
+        if (pointerActive) {
+          const d = Math.hypot(pointerX - p.sx, pointerY - p.sy) || 1;
+          lx = ((pointerX - p.sx) / d) * er * 0.3;
+          ly = ((pointerY - p.sy) / d) * er * 0.3;
+        }
+        ctx.fillStyle = '#07090B';
+        ctx.beginPath();
+        ctx.arc(lx, ly, er * 0.58, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawPedestal(th, t) {
+        const baseP = project(0, 148, 0);
+        const rad = 114 * baseP.scale;
+        const flicker = (currentThemeKey === 'cult' || globalMood === 'ritual')
+          ? (0.85 + Math.sin(t * 14) * 0.12 + Math.sin(t * 27) * 0.06)
+          : 1.0;
+
+        const glow = ctx.createRadialGradient(baseP.sx, baseP.sy + 10, 6, baseP.sx, baseP.sy + 10, rad * 1.65);
+        glow.addColorStop(0, th.underGlow);
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.save();
+        ctx.globalAlpha = flicker;
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.ellipse(baseP.sx, baseP.sy + 10, rad * 1.65, rad * 0.48, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const tilt = Math.max(0.16, Math.min(0.42, 0.24 + camRotX * 0.45));
+        ctx.save();
+        ctx.fillStyle = 'rgba(14, 16, 18, 0.88)';
+        ctx.strokeStyle = th.ribbon;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(baseP.sx, baseP.sy + 4, rad * 0.94, rad * tilt, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(baseP.sx, baseP.sy + 3, rad * 0.64, rad * tilt * 0.68, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawTrunk(th) {
+        const topP = project(0, -134, 0);
+        const botP = project(0, 148, 0);
+        const wTop = 3.2 * topP.scale;
+        const wBot = 11.5 * botP.scale;
+        const g = ctx.createLinearGradient(botP.sx - wBot, 0, botP.sx + wBot, 0);
+        g.addColorStop(0, th.trunkLow);
+        g.addColorStop(0.4, th.trunkHi);
+        g.addColorStop(0.75, th.trunkMid);
+        g.addColorStop(1, th.trunkLow);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(topP.sx - wTop, topP.sy);
+        ctx.lineTo(topP.sx + wTop, topP.sy);
+        ctx.lineTo(botP.sx + wBot, botP.sy);
+        ctx.lineTo(botP.sx - wBot, botP.sy);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // ---- Main Loop ----
+      let lastTime = performance.now();
+      let nextGlitchAt = 2.0;
+
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const t = now * 0.001;
+        const th = THEMES[currentThemeKey];
+
+        if (t > nextGlitchAt && globalMood === 'stare') {
+          nextGlitchAt = t + 1.6 + Math.random() * 2.2;
+          const victim = frogs[Math.floor(Math.random() * frogs.length)];
+          victim.glitchTimer = 0.8 + Math.random() * 0.65;
+          if (Math.random() < 0.35) {
+            whisperBar.textContent = WHISPERS[Math.floor(Math.random() * WHISPERS.length)];
+          }
+        }
+
+        idleTimer += dt;
+        if (!isDragging && idleTimer > 0.35) {
+          targetRotY += dt * (globalMood === 'ritual' ? 0.42 : 0.22);
+        }
+        camRotY += (targetRotY - camRotY) * Math.min(1, dt * 8);
+        camRotX += (targetRotX - camRotX) * Math.min(1, dt * 8);
+        zoom += (targetZoom - zoom) * Math.min(1, dt * 8);
+
+        const lerpRate = Math.min(1, dt * 4.5);
+        for (const f of frogs) {
+          const tgt = f.targets[currentShape];
+          f.x += (tgt.x - f.x) * lerpRate;
+          f.y += (tgt.y - f.y) * lerpRate;
+          f.z += (tgt.z - f.z) * lerpRate;
+          f.yaw += (tgt.yaw - f.yaw) * lerpRate;
+          if (f.boing > 0) f.boing = Math.max(0, f.boing - dt * 1.8);
+          if (f.laughTimer > 0) f.laughTimer = Math.max(0, f.laughTimer - dt);
+          if (f.glitchTimer > 0) f.glitchTimer = Math.max(0, f.glitchTimer - dt);
+        }
+
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, th.skyTop);
+        sky.addColorStop(0.55, th.skyMid);
+        sky.addColorStop(1, th.skyBot);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        const mist = ctx.createRadialGradient(W * 0.5, H * 0.5, 18, W * 0.5, H * 0.5, Math.max(W, H) * 0.52);
+        mist.addColorStop(0, th.fogGlow);
+        mist.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = mist;
+        ctx.fillRect(0, 0, W, H);
+
+        for (const st of bgStars) {
+          const a = 0.16 + 0.55 * (0.5 + 0.5 * Math.sin(t * st.speed + st.twinkle));
+          ctx.fillStyle = `rgba(225, 240, 220, ${a.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(st.rx * W, st.ry * H, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const isTreeLike = (currentShape === 'tree' || currentShape === 'grid');
+        drawPedestal(th, t);
+
+        const drawList = [];
+        if (isTreeLike) {
+          drawList.push({ type: 'trunk', depth: 0 });
+          let prevP = null;
+          for (let i = 0; i < ribbonPts.length; i++) {
+            const rp = ribbonPts[i];
+            const pp = project(rp.x, rp.y, rp.z);
+            if (prevP) {
+              drawList.push({
+                type: 'ribbonSeg',
+                depth: (prevP.depth + pp.depth) * 0.5,
+                x1: prevP.sx, y1: prevP.sy, x2: pp.sx, y2: pp.sy,
+                alpha: 0.14 + 0.30 * ((pp.depth + 140) / 280),
+                w: (1.0 + (1 - rp.u) * 1.0) * pp.scale
+              });
+            }
+            prevP = pp;
+          }
+        }
+
+        for (const f of frogs) {
+          const fp = project(f.x, f.y, f.z);
+          drawList.push({ type: 'frog', depth: fp.depth, p: fp, obj: f });
+        }
+
+        for (const sp of spores) {
+          sp.y += sp.vy * dt;
+          sp.x += Math.sin(t * 1.2 + sp.phase) * 9 * dt;
+          if (sp.y < -210) { sp.y = 210; sp.x = (Math.random() - 0.5) * 440; }
+          const pp = project(sp.x, sp.y, sp.z);
+          drawList.push({ type: 'spore', depth: pp.depth, p: pp, obj: sp });
+        }
+
+        drawList.sort((a, b) => a.depth - b.depth);
+
+        for (const item of drawList) {
+          if (item.type === 'trunk') {
+            drawTrunk(th);
+          } else if (item.type === 'ribbonSeg') {
+            ctx.save();
+            ctx.strokeStyle = th.ribbon;
+            ctx.globalAlpha = Math.max(0.06, Math.min(0.55, item.alpha));
+            ctx.lineWidth = Math.max(0.7, item.w);
+            ctx.beginPath();
+            ctx.moveTo(item.x1, item.y1);
+            ctx.lineTo(item.x2, item.y2);
+            ctx.stroke();
+            ctx.restore();
+          } else if (item.type === 'spore') {
+            const r = Math.max(0.7, item.obj.r * item.p.scale);
+            ctx.fillStyle = currentThemeKey === 'cult' ? 'rgba(255, 162, 76, 0.55)' : 'rgba(200, 235, 155, 0.45)';
+            ctx.beginPath();
+            ctx.arc(item.p.sx, item.p.sy, r, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            drawUncannyNaiwa(item.obj, item.p, th, t);
+          }
+        }
+
+        drawEerieTopper(t, th);
+
+        for (let i = sparkles.length - 1; i >= 0; i--) {
+          const sp = sparkles[i];
+          sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vy += 110 * dt; sp.life -= dt * 1.45;
+          if (sp.life <= 0) { sparkles.splice(i, 1); continue; }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, sp.life);
+          ctx.fillStyle = sp.color;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.size * sp.life, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (let i = bubbles.length - 1; i >= 0; i--) {
+          const b = bubbles[i];
+          b.y -= 22 * dt; b.life -= dt;
+          if (b.life <= 0) { bubbles.splice(i, 1); continue; }
+          const alpha = Math.min(1, b.life / 0.45);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+          const tw = ctx.measureText(b.text).width;
+          const bx = Math.max(10, Math.min(W - tw - 26, b.x - tw * 0.5 - 8));
+          const by = Math.max(48, b.y);
+          ctx.fillStyle = 'rgba(18, 22, 16, 0.92)';
+          ctx.strokeStyle = 'rgba(195, 234, 104, 0.65)';
+          ctx.lineWidth = 1;
+          fillRoundRect(bx, by - 16, tw + 16, 22, 11);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#E6F7B0';
+          ctx.fillText(b.text, bx + 8, by - 1);
+          ctx.restore();
+        }
+
+        const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.34, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(0,0,0,0.52)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+
+        if (th.scanlines) {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+          for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+          if (Math.random() < 0.08) {
+            ctx.fillStyle = 'rgba(220, 240, 200, 0.06)';
+            ctx.fillRect(0, Math.random() * H, W, 2 + Math.random() * 5);
+          }
+        }
+
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+
+      // ---- Controls Wiring ----
+      document.querySelectorAll('.mood-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ensureAudio();
+          globalMood = btn.dataset.mood;
+          document.querySelectorAll('.mood-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          if (globalMood === 'laugh') {
+            frogs.forEach((f) => { f.boing = 0.85; });
+            whisperBar.textContent = '64 只奶蛙正在同步桀桀狂笑...';
+            playUncannyLaugh(2, true);
+          } else if (globalMood === 'ritual') {
+            whisperBar.textContent = '欢迎加入奶蛙圣诞邪教仪式...';
+          } else {
+            whisperBar.textContent = '它们又安静下来盯着你了...';
+          }
+        });
+      });
+
+      document.querySelectorAll('.shape-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ensureAudio();
+          currentShape = btn.dataset.shape;
+          document.querySelectorAll('.shape-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      document.querySelectorAll('.theme-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ensureAudio();
+          currentThemeKey = btn.dataset.theme;
+          document.querySelectorAll('.theme-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      document.getElementById('bgmToggle').addEventListener('click', () => { setBgm(!bgmOn); });
+
+      const sfxToggle = document.getElementById('sfxToggle');
+      sfxToggle.addEventListener('click', () => {
+        sfxOn = !sfxOn;
+        sfxToggle.textContent = sfxOn ? '🔊' : '🔇';
+        if (sfxOn) playUncannyLaugh(1, false);
+      });
+
+      const cardOverlay = document.getElementById('cardOverlay');
+      const cardText = document.getElementById('cardText');
+      const wishInput = document.getElementById('wishInput');
+      document.getElementById('cardBtn').addEventListener('click', () => {
+        ensureAudio();
+        cardOverlay.classList.add('open');
+      });
+      document.getElementById('closeCard').addEventListener('click', () => {
+        cardOverlay.classList.remove('open');
+      });
+      document.getElementById('sendWish').addEventListener('click', () => {
+        const val = wishInput.value.trim();
+        if (!val) return;
+        cardText.textContent = val;
+        wishInput.value = '';
+        cardOverlay.classList.remove('open');
+        spawnBurst(W * 0.5, H * 0.42, `✨ ${val}`, '#C3EA68');
+        playUncannyLaugh(4, false);
+      });
+      wishInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('sendWish').click();
+      });
+    })();
+  </script>
+</body>
+</html>
